@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- Mochaccino citation — data: docs/data/sentinel-docs.json — source: src/expose/mcp.ts — rendered: 2026-04-27 -->
+<!-- Mochaccino citation — data: docs/data/sentinel-docs.json — source: src/access/bindings/mcp.ts — rendered: 2026-04-28 -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AppyRadar Sentinel — MCP Tool Reference</title>
@@ -52,6 +52,13 @@
   .output-list { display: flex; flex-direction: column; gap: 3px; }
   .output-field { font-family: var(--mono); font-size: 11px; color: var(--brand-muted); }
 
+  .tool-kind-badge { font-family: var(--font-head); font-size: 10px; text-transform: uppercase; letter-spacing: 0.4px; padding: 2px 8px; border-radius: 4px; flex-shrink: 0; }
+  .tool-kind-query { background: rgba(200,132,26,0.12); color: var(--brand-amber); border: 1px solid rgba(200,132,26,0.3); }
+  .tool-kind-command { background: rgba(99,102,241,0.10); color: #6366f1; border: 1px solid rgba(99,102,241,0.3); }
+
+  .section-heading { font-family: var(--font-head); font-size: 13px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--brand-brown); padding: 10px 0 6px; border-bottom: 2px solid var(--brand-amber); margin-bottom: 4px; }
+  .section-heading.command-heading { color: #5b5bd6; border-bottom-color: #6366f1; }
+
   .issues-section { margin-top: 8px; }
   .issue-card { display: flex; gap: 12px; padding: 12px 14px; background: rgba(245,158,11,0.06); border: 1px solid rgba(245,158,11,0.25); border-radius: 6px; margin-bottom: 8px; }
   .issue-label { font-family: var(--font-head); font-size: 10px; font-weight: 600; color: var(--status-warning); text-transform: uppercase; letter-spacing: 0.4px; flex-shrink: 0; }
@@ -64,7 +71,7 @@
 <header>
   <div class="eyebrow">AppyRadar Sentinel · Reference</div>
   <h1>MCP Tool Reference</h1>
-  <div class="subtitle">7 read-only tools over sentinel-latest.json</div>
+  <div class="subtitle">13 tools (7 query + 6 command)</div>
 </header>
 
 <main id="main"></main>
@@ -74,18 +81,13 @@ fetch('../../data/sentinel-docs.json')
   .then(r => r.json())
   .then(data => renderMain(data));
 
-function renderMain(data) {
-  const intro = `
-    <div class="intro">
-      The MCP server is a <strong>read-only layer over <code>snapshots/sentinel-latest.json</code></strong>.
-      It never touches collectors or live systems. Every response includes <strong>data_age_minutes</strong>
-      so agents know how fresh the data is. Stale threshold: 60 minutes.
-    </div>`;
-
-  const tools = data.mcp_tools.map(tool => `
+function renderTool(tool) {
+  const kindClass = tool.kind === 'command' ? 'tool-kind-command' : 'tool-kind-query';
+  return `
     <div class="tool-card">
       <div class="tool-header">
         <div class="tool-name">${tool.name}</div>
+        <span class="tool-kind-badge ${kindClass}">${tool.kind}</span>
         <div class="tool-desc">${tool.description}</div>
       </div>
       <div class="tool-body">
@@ -97,7 +99,9 @@ function renderMain(data) {
                 <div class="input-row">
                   <div class="input-name">${i.name}</div>
                   ${i.optional ? '<span class="input-optional">optional</span>' : ''}
+                  ${i.required ? '' : ''}
                   ${i.example ? `<div class="input-example">e.g. "${i.example}"</div>` : ''}
+                  ${i.description ? `<div class="input-example">${i.description}</div>` : ''}
                 </div>`).join('')}
               </div>`}
         </div>
@@ -108,7 +112,29 @@ function renderMain(data) {
           </div>
         </div>
       </div>
-    </div>`).join('');
+    </div>`;
+}
+
+function renderMain(data) {
+  const intro = `
+    <div class="intro">
+      The MCP server exposes <strong>13 tools</strong> over <code>snapshots/sentinel-latest.json</code>.
+      <strong>Query tools</strong> (7) are read-only — they never touch collectors or live systems.
+      <strong>Command tools</strong> (6) write to <code>sentinel.config.json</code> and <code>state/</code> files
+      to control the collection loop. Every query response includes <strong>data_age_minutes</strong>
+      so agents know how fresh the data is. Stale threshold: 60 minutes.
+    </div>`;
+
+  const queryTools = data.mcp_tools.filter(t => t.kind === 'query');
+  const commandTools = data.mcp_tools.filter(t => t.kind === 'command');
+
+  const querySection = `
+    <div class="section-heading">Query tools — ${queryTools.length} read snapshot</div>
+    ${queryTools.map(renderTool).join('')}`;
+
+  const commandSection = `
+    <div class="section-heading command-heading">Command tools — ${commandTools.length} control the sentinel</div>
+    ${commandTools.map(renderTool).join('')}`;
 
   const issues = `
     <div class="issues-section">
@@ -120,7 +146,7 @@ function renderMain(data) {
         </div>`).join('')}
     </div>`;
 
-  document.getElementById('main').innerHTML = intro + tools + issues;
+  document.getElementById('main').innerHTML = intro + querySection + commandSection + issues;
 }
 </script>
 </body>

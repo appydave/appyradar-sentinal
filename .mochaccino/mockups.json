@@ -53,5 +53,37 @@
       "data": "mockui/data/fleet-dashboard.json",
       "view": "mockui/designs/02-alerts-panel/index.html"
     }
+  ],
+  "lars": [
+    {
+      "id": "lars-01",
+      "workspace": "lars",
+      "slug": "01-machine-health-cards",
+      "title": "Machine Health Cards",
+      "description": "One card per machine — memory bar, disk status, running apps, load, Claude version, skills count",
+      "status": "active",
+      "data": "lars/data/fleet-health.json",
+      "view": "lars/designs/01-machine-health-cards/index.html"
+    },
+    {
+      "id": "lars-02",
+      "workspace": "lars",
+      "slug": "02-alert-stream",
+      "title": "Alert Stream",
+      "description": "Live notification-style alert feed grouped by machine, de-emphasised cosmetic alerts",
+      "status": "active",
+      "data": "lars/data/alert-stream.json",
+      "view": "lars/designs/02-alert-stream/index.html"
+    },
+    {
+      "id": "lars-03",
+      "workspace": "lars",
+      "slug": "03-fleet-pulse",
+      "title": "Fleet Pulse",
+      "description": "Two-cycle comparison — what shifted, what stayed stable, designed to grow into a history view",
+      "status": "active",
+      "data": "lars/data/fleet-pulse.json",
+      "view": "lars/designs/03-fleet-pulse/index.html"
+    }
   ]
 }
