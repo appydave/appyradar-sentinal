@@ -66,6 +66,7 @@ export function applyGather(state: RepoState, gather: GitHubGather, at: string) 
       owners[a.login] = { kind: a.kind, at, repos: a.repos }
     } else {
       owners[a.login] ??= { kind: a.kind, at: null, repos: [] }
+      delete owners[a.login]!.unlisted   // GitHub lists it again: --forget must refuse it
       notes[a.login] = 'could not be read'
       const had = owners[a.login]!.at
       problems.push(`${a.login}: could not be read (${a.error}); ${had ? `showing its rows from ${day(had)}` : 'no earlier rows'}`)

@@ -66,6 +66,8 @@ export interface RepoState {
   shared: { at: string | null; repos: GhRepo[] }
   macs: Record<string, { at: string; scan: MacScan }>
   changes: ChangeEvent[]
+  /** Macs that were not reached when the guard lists last changed. */
+  listsOwed?: string[]
 }
 
 export interface CloneOnMac extends Clone {

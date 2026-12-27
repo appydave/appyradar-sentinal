@@ -76,18 +76,25 @@ async function count(d: CountDeps): Promise<RepoView> {
 
   const joined = joinRepos(state, { at, staleMacs: stale, registry: d.registry })
 
+  const all = Object.values(state.owners).flatMap(o => o.repos)
+  const publicIds = new Set(all.filter(r => r.visibility === 'public').map(r => r.id))
   const { wrote, ...guard } = updateGuardLists({
     dir:      d.guard?.dir ?? d.stateDir,
-    repos:    Object.values(state.owners).flatMap(o => o.repos),
+    repos:    all,
+    oldPublicNames: state.changes.flatMap(c => (c.from && publicIds.has(c.id) ? [c.from] : [])),
     complete: gathered.complete,
     writing:  d.guard?.writing ?? false,
   })
-  if (wrote && d.guard?.push) {
+  if (d.guard?.writing && d.guard.push) {
+    const owed = new Set(state.listsOwed)   // a Mac that was asleep gets them on a later count
     for (const [i, m] of d.machines.entries()) {
+      if (!wrote && !owed.has(m.name)) continue
+      owed.add(m.name)
       if (summaries[i]!.problem) continue
-      if (await d.guard.push(m)) summaries[i]!.listsAt = at
+      if (await d.guard.push(m)) { summaries[i]!.listsAt = at; owed.delete(m.name) }
       else problems.push(`${m.name}: the push guard's lists could not be copied there`)
     }
+    state.listsOwed = [...owed]
   }
 
   const view: RepoView = {
@@ -130,6 +137,7 @@ export function forgetOwner(
     if (!owner.unlisted) return { ok: false, message: `${login} is not marked "no longer listed", so nothing was removed.` }
 
     delete state.owners[login]
+    if (d.guard?.writing) state.listsOwed = Object.keys(state.macs)
     writePrivateFile(statePath(d.stateDir), JSON.stringify(state))
     const taken = d.guard?.writing ? dropOwnerFromLists(d.guard.dir, login) : 0
 

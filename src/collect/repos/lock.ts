@@ -12,7 +12,9 @@ interface Holder { pid: number; started: string }
 
 function startedAt(pid: number): string {
   try {
-    return execFileSync('ps', ['-o', 'lstart=', '-p', String(pid)], { encoding: 'utf8' }).trim()
+    return execFileSync('ps', ['-o', 'lstart=', '-p', String(pid)], {
+      encoding: 'utf8', env: { ...process.env, LC_ALL: 'C' },   // the date's wording follows the language setting
+    }).trim()
   } catch {
     return ''
   }

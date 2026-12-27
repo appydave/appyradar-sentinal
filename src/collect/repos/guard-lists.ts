@@ -29,6 +29,8 @@ function disagreements(list: string[], wanted: string[]): number {
 
 export function updateGuardLists(o: {
   dir: string; repos: GhRepo[]; complete: boolean; writing: boolean
+  /** Earlier names of repos that are public now: GitHub still sends those names to them. */
+  oldPublicNames?: string[]
 }): GuardStatus & { wrote: boolean } {
   const files = { private: join(o.dir, PRIVATE_LIST), public: join(o.dir, PUBLIC_LIST) }
   const old = { private: readLines(files.private), public: readLines(files.public) }
@@ -60,7 +62,8 @@ export function updateGuardLists(o: {
     return { writing: true, wrote: true, message: 'The push guard\'s lists were written from this count.', differ: { private: 0, public: 0 } }
   }
 
-  const isPublic = new Set(now.public.map(low))
+  const isPrivate = new Set(now.private.map(low))
+  const isPublic = new Set([...now.public, ...(o.oldPublicNames ?? []).filter(n => !isPrivate.has(low(n)))].map(low))
   const kept = old.private.filter(n => !isPublic.has(low(n)))
   const removed = old.private.length - kept.length
   if (removed) write(files.private, kept)
