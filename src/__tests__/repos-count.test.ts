@@ -14,7 +14,7 @@ const scan: MacScan = { clones: [
   clone('~/dev/lost', 'git@github.com:acme-made-up/renamed-away.git'),
   clone('~/dev/their', 'git@github.com:someone-else/x.git', { dirty: 2 }),
   clone('~/dev/shared', 'git@github.com:friend-made-up/shared.git'),
-], searched: ['~/dev'], unreadableFolders: [], listsAt: null }
+], searched: ['~/dev'], notSearched: [], unreadableFolders: [], listsAt: null }
 
 const deps = (over: Partial<CountDeps> = {}): CountDeps => {
   const root = mkdtempSync(join(tmpdir(), 'count-'))

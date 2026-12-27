@@ -10,8 +10,18 @@ function el(tag, props, ...children) {
     else if (k === 'class') node.className = v
     else node.setAttribute(k, v)
   }
-  node.append(...children.filter(c => c !== null && c !== undefined && c !== false))
+  node.append(...present(children))
   return node
+}
+/** The browser prints a bare null as the word "null". */
+function present(list) { return list.filter(c => c !== null && c !== undefined && c !== false) }
+function put(id, ...children) { $(id).replaceChildren(...present(children)) }
+
+/** A folder that may break after a "/", never in the middle of a word. */
+function path(text, cls) {
+  const parts = String(text).split(/(?<=\/)/)
+  const piece = p => el('span', { class: 'seg', text: p })
+  return el('span', { class: 'path' + (cls ? ' ' + cls : '') }, ...parts.flatMap((p, i) => i ? [el('wbr'), piece(p)] : [piece(p)]))
 }
 
 const STALE_MS = 12 * 3600000
@@ -41,6 +51,10 @@ function when(iso) {
   const time = pad(d.getHours()) + ':' + pad(d.getMinutes())
   if (d.toDateString() === new Date().toDateString()) return 'today ' + time
   return d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) + ' ' + time
+}
+function age(iso) {
+  const minutes = Math.max(1, Math.round((Date.now() - Date.parse(iso)) / 60000))
+  return minutes < 60 ? plural(minutes, 'minute') : minutes < 2880 ? plural(Math.round(minutes / 60), 'hour') : plural(Math.round(minutes / 1440), 'day')
 }
 const date = iso => iso ? new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : 'never pushed'
 const size = kb => kb >= 1048576 ? (kb / 1048576).toFixed(1) + ' GB' : kb >= 1024 ? Math.round(kb / 1024) + ' MB' : kb + ' KB'
@@ -74,13 +88,14 @@ function workText(c) {
   const bits = []
   if (c.dirty) bits.push(plural(c.dirty, 'unsaved file'))
   if (c.unpushed) bits.push(plural(c.unpushed, 'unpushed commit'))
-  return bits.length ? el('span', { class: 'work', text: ' ' + bits.join(', ') }) : el('span', { class: 'meta', text: ' clean' })
+  if (!bits.length) return el('span', { class: 'meta', text: ' clean' })
+  return el('span', { class: 'work' }, ...bits.flatMap((b, i) => [i ? ', ' : ' ', el('span', { class: 'whole', text: b })]))
 }
 function cloneLine(c) {
   return el('div', null,
-    el('b', { text: c.machine }), ' ', el('span', { class: 'meta', text: c.folder + (c.branch ? ' (' + c.branch + ')' : '') }),
+    el('b', { text: c.machine }), ' ', path(c.folder, 'meta'), c.branch ? el('span', { class: 'meta', text: ' (' + c.branch + ')' }) : null,
     workText(c),
-    c.worktrees ? el('span', { class: 'meta', text: ' · ' + plural(c.worktrees, 'worktree') }) : null,
+    c.worktrees ? el('span', { class: 'meta' }, ' · ', el('span', { class: 'whole', text: plural(c.worktrees, 'worktree') })) : null,
     c.asOf ? el('span', { class: 'meta', text: ' · as of ' + when(c.asOf) }) : null)
 }
 const tag = (text, extra) => el('span', { class: 'tag' + (extra ? ' ' + extra : ''), text })
@@ -104,15 +119,15 @@ function repoRow(r, showOwner) {
 }
 function localRow(c) {
   return el('div', { class: 'row' },
-    el('div', null, el('span', { text: c.folder })),
+    el('div', null, path(c.folder)),
     el('div', null, cloneLine(c)),
-    el('div', { class: 'meta', text: c.why + (c.remote ? ' (' + c.remote + ')' : '') }))
+    el('div', { class: 'meta' }, c.why, c.remote ? path(' (' + c.remote + ')') : null))
 }
 /** A foldable block whose contents are built the first time it is opened. */
 function fold(key, summary, build, cls, forceOpen) {
   const node = el('details', { class: 'card ' + (cls || '') }, el('summary', null, ...summary))
   let built = false
-  const fill = () => { if (!built && node.open) { built = true; node.append(...build()) } }
+  const fill = () => { if (!built && node.open) { built = true; node.append(...present(build())) } }
   node.open = forceOpen || open.has(key)
   fill()
   node.addEventListener('toggle', () => { node.open ? open.add(key) : open.delete(key); fill() })
@@ -130,19 +145,19 @@ function renderPublic(view) {
     ? el('div', { class: 'loud' }, el('strong', { text: '⚠ ' + plural(latest.length, 'repo') + ' became public' }), el('ul', null, ...latest.map(line)))
     : el('p', { class: 'note', text: 'Nothing became public since the last count.' })]
   if (earlier.length) nodes.push(el('div', { class: 'note' }, 'Earlier in the last 7 days:', el('ul', null, ...earlier.map(line))))
-  $('public').replaceChildren(...nodes)
+  put('public', ...nodes)
 }
 
 function renderLooks(view) {
   const all = [...view.repos, ...view.shared]
   const working = all.flatMap(r => r.clones.filter(c => hasWork(c) || c.unreadable).map(c => ({ name: r.fullName, c })))
     .concat(view.macOnly.filter(c => hasWork(c) || c.unreadable).map(c => ({ name: c.folder, c })))
-  $('looks').replaceChildren(
+  put('looks', 
     fold('look-mac', [el('b', { text: String(view.macOnly.length) }), ' on a Mac only'],
       () => view.macOnly.length ? view.macOnly.map(localRow) : [el('p', { class: 'note', text: 'None.' })]),
-    fold('look-work', [el('b', { text: String(working.length) }), ' folders with unsaved or unpushed work, or unreadable'],
-      () => [el('p', { class: 'note', text: ' Unpushed means since that Mac last fetched.' }),
-        ...working.map(w => el('div', { class: 'row' }, el('div', { text: w.name }), el('div', null, cloneLine(w.c))))]))
+    fold('look-work', [el('b', { text: String(working.length) }), (working.length === 1 ? ' folder' : ' folders') + ' with unsaved or unpushed work, or unreadable'],
+      () => [
+        ...working.map(w => el('div', { class: 'row' }, el('div', null, path(w.name)), el('div', null, cloneLine(w.c))))]))
 }
 
 function renderFilters() {
@@ -158,7 +173,7 @@ function renderFilters() {
     box.checked = on
     return el('label', { class: 'chip' + (on ? ' on' : '') }, box, label + ' ' + n)
   })
-  $('filters').replaceChildren(...boxes)
+  put('filters', ...boxes)
 }
 
 function renderList() {
@@ -185,30 +200,32 @@ function renderList() {
       o.note || o.asOf ? el('span', { class: 'bad', text: (o.note || 'old') + (o.asOf ? ', rows from ' + when(o.asOf) : '') }) : null,
     ], () => mine.map(r => repoRow(r)), 'group', narrowed && repos.length <= 40))
   }
-  $('groups').replaceChildren(...(groups.length ? groups : [el('p', { class: 'note', text: 'Nothing matches.' })]))
+  put('groups', ...(groups.length ? groups : [el('p', { class: 'note', text: 'Nothing matches.' })]))
   $('matches').textContent = narrowed ? plural(repos.length, 'repo') + ' and ' + plural(local.length, 'Mac-only folder') + ' match' : ''
 }
 
 function renderRest(view) {
-  $('shared').replaceChildren(el('h2', { text: 'Shared with you' }),
-    fold('shared', [el('b', { text: String(view.shared.length) }), ' repos that belong to someone else, not in the totals'],
+  put('shared', el('h2', { text: 'Shared with you' }),
+    fold('shared', [el('b', { text: String(view.shared.length) }), (view.shared.length === 1 ? ' repo that belongs' : ' repos that belong') + ' to someone else, not in the totals'],
       () => view.shared.map(r => repoRow(r, true))))
   const changes = view.changes.map(e => el('li', { text: when(e.at) + ' · ' + e.kind.replace('-', ' ') + ' · ' + e.repo + (e.from ? ' (renamed from ' + e.from + ')' : '') }))
-  const macs = view.macs.map(m => el('li', { text: m.name + ': ' +
-    (m.problem ? 'not searched this time (' + m.problem + '), last seen ' + when(m.at) : plural(m.clones, 'clone') + ' in ' + m.tookSeconds + 's') +
-    ' · push-guard lists there: ' + (m.listsAt ? 'written ' + when(m.listsAt) : 'none') +
-    (m.unreadableFolders.length ? ' · could not look in ' + m.unreadableFolders.join(', ') : '') }))
-  const searched = [...new Set(view.macs.flatMap(m => m.searched))]
+  const macs = view.macs.map(m => el('li', null, el('b', { text: m.name }), ': ' +
+    (m.problem ? 'could not be searched this time (' + m.problem + '). Last searched ' + when(m.at) + '.'
+      : 'searched in ' + plural(Math.round(m.tookSeconds), 'second') + ', ' + plural(m.clones, 'clone') + ' found.') +
+    (m.listsAt ? " The push guard's lists there are " + age(m.listsAt) + ' old.' : " The push guard's lists are not there.") +
+    (m.unreadableFolders.length ? ' Could not look in ' + m.unreadableFolders.join(', ') + '.' : '')))
+  const searched = [...new Set(view.macs.flatMap(m => m.searched || []))]
+  const skipped = [...new Set(view.macs.flatMap(m => m.notSearched || []))]
   const report = data.secretsReportUrl && /^https?:\/\//.test(data.secretsReportUrl)
     ? el('p', null, el('a', { href: data.secretsReportUrl, target: '_blank', rel: 'noreferrer', text: 'Secrets check results' })) : null
-  $('foot').replaceChildren(
+  put('foot', 
     el('p', { class: 'note', text: "Other people's code on your Macs: " + plural(view.others.count, 'clone') + ', ' + view.others.unsavedOrUnpushed + ' with unsaved or unpushed work. Not listed.' }),
     fold('changes', ['All recorded changes (' + view.changes.length + ')'], () => [el('ul', null, ...changes)]),
-    el('h2', { text: 'Macs searched' }),
+    el('h2', { text: 'What was searched' }),
+    searched.length ? el('p', { text: 'Searched: ' + searched.join(' and ') + '.' + (skipped.length ? ' Not searched: ' + skipped.join(', ') + '.' : '') + " Under ~/dev/upstream only your own owners' repos are listed." }) : null,
     el('ul', null, ...(macs.length ? macs : [el('li', { text: 'No Macs are set up to be searched.' })])),
-    searched.length ? el('p', { class: 'note', text: 'Folders searched: ' + searched.join(', ') + ". Under ~/dev/upstream only your own owners' clones are listed." }) : null,
+    el('p', { class: 'note', text: 'The push guard is the check that stops private text going to a public repo. ' + view.guard.message }),
     el('p', { class: 'note', text: 'Unpushed means since that Mac last fetched.' }),
-    el('p', { class: 'note', text: view.guard.message }),
     report)
 }
 
@@ -229,7 +246,7 @@ function renderStatus() {
   const problems = [...(view.complete ? [] : ['This count is incomplete.']), ...view.problems, ...(old ? ['This count is more than 12 hours old.'] : [])]
   const guard = view.guard.differ.private || view.guard.differ.public ? [view.guard.message] : []
   problems.push(...guard)
-  $('problems').replaceChildren(...problems.map(p => el('li', { text: p })))
+  put('problems', ...problems.map(p => el('li', { text: p })))
 }
 
 async function refresh() {

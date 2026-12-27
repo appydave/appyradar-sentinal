@@ -45,7 +45,7 @@ export function joinRepos(
       const key = c.remote ? repoKey(c.remote) : null
       const found = key ? byKey.get(key) : undefined
       if (found) found.clones.push(c)
-      else if (!c.remote) macOnly.push({ ...c, why: 'no remote' })
+      else if (!c.remote) macOnly.push({ ...c, why: 'not on GitHub, only on this Mac' })
       else if (key && myOwners.has(key.split('/')[0]!)) macOnly.push({ ...c, why: 'not found under this name: renamed, deleted or no access' })
       else {
         others.count++
@@ -62,7 +62,7 @@ export function joinRepos(
     r.app = registry.apps.find(a => folders.some(f => within(a.path, f)))?.name
     r.place = registry.places.find(p => (p.remote && repoKey(p.remote) === key) || folders.some(f => within(p.path, f)))?.name
   }
-  macOnly.sort((a, b) => Number(a.why !== 'no remote') - Number(b.why !== 'no remote') || byPlace(a, b))
+  macOnly.sort((a, b) => Number(!!a.remote) - Number(!!b.remote) || byPlace(a, b))
   repos.sort((a, b) => a.fullName.localeCompare(b.fullName))
   return { repos, shared, macOnly, others }
 }

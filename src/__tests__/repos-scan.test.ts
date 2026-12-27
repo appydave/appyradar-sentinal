@@ -69,7 +69,7 @@ describe('the script on real folders', () => {
   mk('loose/<img src=x onerror=alert(1)>')
   mk('dev/upstream/theirs', 'https://github.com/someone-else/theirs.git')
   mk('dev/upstream/mine', 'https://github.com/acme-made-up/mine.git')
-  mk('dev/x/node_modules/dep'); mk('Library/hidden')
+  mk('dev/x/node_modules/dep'); mk('Library/hidden'); mk('Pictures/p'); mk('Music/m'); mk('Movies/v')
   mkdirSync(join(home, 'dev/cache'), { recursive: true }); writeFileSync(join(home, 'dev/cache/.git'), '')
   const broken = mk('dev/broken'); writeFileSync(join(broken, '.git/HEAD'), 'garbage')
 
@@ -81,6 +81,11 @@ describe('the script on real folders', () => {
     expect(clones.map(c => c.folder).sort()).toEqual(['~/dev/a/b/c/d/e/deep', '~/dev/broken', '~/dev/upstream/mine', '~/loose/<img src=x onerror=alert(1)>'])
     expect(clones.find(c => c.folder.endsWith('deep'))).toMatchObject({ worktrees: 1, dirty: 1, unpushed: 1, unreadable: false })
     expect(clones.find(c => c.folder.endsWith('broken'))!.unreadable).toBe(true)
+  }, 40_000)
+
+  it('names what it does not search', async () => {
+    const r = await run('bash', ['-s'], { input: scanScript({ owners: [], guardDir: join(home, 'none') }), timeoutMs: 30_000, env: { ...process.env, HOME: home } })
+    expect(parseScan(r.stdout).notSearched.join()).toMatch(/Pictures.*Music.*Movies/)
   }, 40_000)
 
   it('ignores a GIT_DIR it inherits', async () => {

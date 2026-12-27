@@ -14,6 +14,7 @@ export const PRIVATE_LIST = 'private-repos.txt'
 export const PUBLIC_LIST = 'public-repos.txt'
 
 const low = (s: string) => s.toLowerCase()
+const names_ = (n: number) => `${n} ${n === 1 ? 'name' : 'names'}`
 
 function sorted(names: string[]): string[] {
   const unique = new Map(names.map(n => [low(n), n]))
@@ -39,7 +40,7 @@ export function updateGuardLists(o: {
   if (!o.writing) {
     const d = differ()
     const message = d.private || d.public
-      ? `The push guard's lists disagree with this count: ${d.private} names on the private list, ${d.public} on the public list. They are not being written here.`
+      ? `The push guard's lists disagree with this count: ${names_(d.private)} on the private list, ${names_(d.public)} on the public list. They are not being written here.`
       : `The push guard's lists agree with this count. They are not being written here.`
     return { writing: false, wrote: false, message, differ: d }
   }
@@ -67,7 +68,21 @@ export function updateGuardLists(o: {
   return {
     writing: true,
     wrote: removed > 0,
-    message: `The push guard's lists were not replaced: ${held}.` + (removed ? ` ${removed} public repos were taken off the private list.` : ''),
+    message: `The push guard's lists were not replaced: ${held}.` + (removed ? ` ${removed === 1 ? '1 public repo was' : removed + ' public repos were'} taken off the private list.` : ''),
     differ: differ(),
   }
+}
+
+/** Takes one owner's names off both lists. Off the private list only makes the guard stricter. */
+export function dropOwnerFromLists(dir: string, owner: string): number {
+  let taken = 0
+  for (const file of [PRIVATE_LIST, PUBLIC_LIST]) {
+    const path = join(dir, file)
+    const old = readLines(path)
+    const kept = old.filter(n => !low(n).startsWith(low(owner) + '/'))
+    if (kept.length === old.length) continue
+    taken += old.length - kept.length
+    writePrivateFile(path, kept.map(n => n + '\n').join(''))
+  }
+  return taken
 }

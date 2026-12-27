@@ -3,6 +3,7 @@ import type { RepoRow, RepoView } from '../../collect/repos/types.js'
 
 export interface Ask { public?: boolean; org?: string; changes?: boolean }
 
+const many = (n: number, one: string, more = one + 's') => `${n} ${n === 1 ? one : more}`
 const work = (r: RepoRow) => r.clones.some(c => c.dirty || c.unpushed || c.unreadable)
 const line = (r: RepoRow) =>
   [r.fullName, r.visibility, r.archived && 'archived', r.fork && 'fork', !r.admin && 'member, not owner',
@@ -20,8 +21,8 @@ export function formatAnswer(view: RepoView, ask: Ask = {}, now: Date = new Date
     `Counted ${view.countedAt}${old ? ' (more than 12 hours old)' : ''}${view.complete ? '' : ' (INCOMPLETE)'}`,
     ...view.problems.map(p => `  ! ${p}`),
     org
-      ? `${ask.org}: ${repos.length} repos, ${isPublic.length} public`
-      : `${orgs} organisations, ${repos.length} repos, ${isPublic.length} public`,
+      ? `${ask.org}: ${many(repos.length, 'repo')}, ${isPublic.length} public`
+      : `${many(orgs, 'organisation')}, ${many(repos.length, 'repo')}, ${isPublic.length} public`,
     view.guard.message,
   ]
   if (org && !view.owners.some(o => o.login.toLowerCase() === org)) out.push(`No owner called ${ask.org} in this count.`)
@@ -37,7 +38,7 @@ export function formatAnswer(view: RepoView, ask: Ask = {}, now: Date = new Date
   } else {
     const now_ = view.changes.filter(c => c.at === view.countedAt && (c.kind === 'became-public' || c.kind === 'new-public'))
     out.push(now_.length ? `BECAME PUBLIC since the count before: ${now_.map(c => c.repo).join(', ')}` : 'Nothing became public since the count before.',
-      `${view.macOnly.length} folders on a Mac only, ${repos.filter(work).length} repos with unsaved or unpushed work`)
+      `${many(view.macOnly.length, 'folder')} on a Mac only, ${many(repos.filter(work).length, 'repo')} with unsaved or unpushed work`)
   }
   return out.join('\n')
 }

@@ -56,7 +56,8 @@ export function applyGather(state: RepoState, gather: GitHubGather, at: string) 
     owners[login] = { ...o, repos: o.repos.filter(r => !freshIds.has(r.id)) }
     if (gather.orgsListed && o.kind === 'org' && !gather.owners.some(a => a.login === login)) {
       notes[login] = 'organisation no longer listed'
-      problems.push(`${login}: organisation no longer listed; showing its rows from ${day(o.at)}`)
+      owners[login]!.unlisted = true
+      problems.push(`${login}: organisation no longer listed; showing its rows from ${day(o.at)}. If you have left it, run: bin/radar-repos --forget ${login}`)
       complete = false
     }
   }

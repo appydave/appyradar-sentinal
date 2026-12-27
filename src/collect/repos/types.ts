@@ -42,6 +42,7 @@ export interface Clone {
 export interface MacScan {
   clones: Clone[]
   searched: string[]
+  notSearched: string[]
   unreadableFolders: string[]
   /** When the push-guard lists on that Mac were last written; null = none there. */
   listsAt: string | null
@@ -61,7 +62,7 @@ export interface RepoState {
   orgsListedOnce: boolean
   /** Today's private list as it was before the very first count. */
   firstPrivate: string[]
-  owners: Record<string, { kind: 'user' | 'org'; at: string | null; repos: GhRepo[] }>
+  owners: Record<string, { kind: 'user' | 'org'; at: string | null; repos: GhRepo[]; unlisted?: boolean }>
   shared: { at: string | null; repos: GhRepo[] }
   macs: Record<string, { at: string; scan: MacScan }>
   changes: ChangeEvent[]
@@ -85,7 +86,7 @@ export interface RepoRow extends GhRepo {
 }
 
 export interface MacOnlyRow extends CloneOnMac {
-  why: 'no remote' | 'not found under this name: renamed, deleted or no access'
+  why: 'not on GitHub, only on this Mac' | 'not found under this name: renamed, deleted or no access'
 }
 
 export interface OwnerSummary {
@@ -102,6 +103,7 @@ export interface MacSummary {
   tookSeconds?: number
   clones: number
   searched: string[]
+  notSearched: string[]
   unreadableFolders: string[]
   listsAt: string | null
 }

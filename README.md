@@ -78,6 +78,7 @@ GitHub organisations and repos, joined to the clones on your own Macs.
 ```bash
 bin/radar-repos --count    # count now
 bin/radar-repos            # short answer from the last count (--json, --public, --org <name>, --changes)
+bin/radar-repos --forget <organisation>   # drop one you have left (only if marked "no longer listed")
 bin/radar-repos-page       # the page on http://127.0.0.1:7260
 ```
 

@@ -52,17 +52,18 @@ export async function gatherGitHub(gh: Gh, progress: (s: string) => void = () =>
   if (!me) return { owners: [], orgsListed: false, problems: [`GitHub could not be asked (${why(user)})`] }
 
   const problems: string[] = []
-  const orgs = await gh(['api', '--paginate', 'user/orgs?per_page=100', '--jq', '.[].login'])
-  if (!orgs.ok) problems.push(`The list of organisations could not be read (${why(orgs)})`)
+  const listed = await gh(['api', '--paginate', 'user/orgs?per_page=100', '--jq', '.[].login'])
+  if (!listed.ok) problems.push(`The list of organisations could not be read (${why(listed)})`)
 
   const wanted: Array<{ login: string; kind: 'user' | 'org'; path: string }> = [
     { login: me, kind: 'user', path: 'user/repos?per_page=100&affiliation=owner' },
-    ...(orgs.ok ? lines(orgs.stdout) : []).map(login => ({ login, kind: 'org' as const, path: `orgs/${login}/repos?per_page=100&type=all` })),
+    ...(listed.ok ? lines(listed.stdout) : []).map(login => ({ login, kind: 'org' as const, path: `orgs/${login}/repos?per_page=100&type=all` })),
   ]
   let done = 0
   const owners = await pool(wanted, AT_ONCE, async (w): Promise<OwnerAnswer> => {
     const answer = await list(w.path)
-    progress(`Asking GitHub: ${++done} of ${wanted.length} owners`)
+    const orgs = wanted.length - 1
+    progress(`Asking GitHub: ${++done} of ${wanted.length} (${orgs} ${orgs === 1 ? 'organisation' : 'organisations'} and you)`)
     return { login: w.login, kind: w.kind, ...answer }
   })
 
@@ -71,7 +72,7 @@ export async function gatherGitHub(gh: Gh, progress: (s: string) => void = () =>
   const mine = new Set(wanted.map(w => w.login.toLowerCase()))
   return {
     owners,
-    orgsListed: orgs.ok,
+    orgsListed: listed.ok,
     shared: shared.repos?.filter(r => !mine.has(r.fullName.split('/')[0]!.toLowerCase())),
     problems,
   }

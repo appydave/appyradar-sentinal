@@ -1,9 +1,17 @@
-import { countNow, readView } from '../../collect/repos/live.js'
+import { forgetOwner } from '../../collect/repos/count.js'
+import { countNow, liveDeps, readView } from '../../collect/repos/live.js'
 import { formatAnswer } from '../query/repos.js'
 
-const USAGE = 'usage: radar-repos [--count] [--json] [--public] [--org <name>] [--changes]'
+const USAGE = 'usage: radar-repos [--count] [--json] [--public] [--org <name>] [--changes] [--forget <organisation>]'
 
 export async function main(argv: string[]): Promise<number> {
+  if (argv[0] === '--forget') {
+    const name = argv[1]
+    if (argv.length !== 2 || !name || name.startsWith('--')) { console.error(USAGE); return 2 }
+    const r = forgetOwner(liveDeps(), name)
+    console.log(r.message)
+    return r.ok ? 0 : r.busy ? 3 : 1
+  }
   const known = new Set(['--count', '--json', '--public', '--changes', '--org'])
   const orgAt = argv.indexOf('--org')
   const org = orgAt >= 0 ? argv[orgAt + 1] : undefined

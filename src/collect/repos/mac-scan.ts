@@ -22,7 +22,7 @@ mkdir "$tmp/out"
 export tmp
 
 {
-  find -H "$HOME" -mindepth 1 -maxdepth 5 \( -path "$HOME/Library" -o -path "$HOME/.Trash" -o -path "$HOME/dev" -o -name node_modules \) -prune -o -name .git -prune -print0
+  find -H "$HOME" -mindepth 1 -maxdepth 5 \( -path "$HOME/Library" -o -path "$HOME/.Trash" -o -path "$HOME/Pictures" -o -path "$HOME/Music" -o -path "$HOME/Movies" -o -path "$HOME/dev" -o -name node_modules \) -prune -o -name .git -prune -print0
   [ -d "$HOME/dev" ] && find -H "$HOME/dev" -name node_modules -prune -o -name .git -prune -print0
 } > "$tmp/found" 2> "$tmp/errors"
 
@@ -83,7 +83,8 @@ while IFS= read -r -d '' p; do i=$((i+1)); printf '%s\0%s\0' "$i" "$p"; done < "
   xargs -0 -n 2 -P 4 bash -c 'one "$1" "$2"' _
 
 printf 'H\037%s\n' "$HOME"
-printf 'D\037%s\n' '~ (4 folders deep)' '~/dev (all of it)'
+printf 'D\037%s\n' 'your home folder (4 folders deep)' 'all of ~/dev'
+printf 'N\037%s\n' Library Pictures Music Movies Trash 'node_modules folders'
 sed -n 's/^find: \(.*\): [^:]*$/\1/p' "$tmp/errors" | sort -u | head -20 | while IFS= read -r u; do printf 'U\037%s\n' "$u"; done
 listed=$(stat -f %m ${guardDir}/private-repos.txt 2>/dev/null) && printf 'L\037%s\n' "$listed"
 find "$tmp/out" -type f -exec cat {} +
@@ -115,6 +116,7 @@ export function parseScan(raw: string): MacScan {
   return {
     clones,
     searched:          fields.filter(f => f[0] === 'D').map(f => f[1]!),
+    notSearched:       fields.filter(f => f[0] === 'N').map(f => f[1]!),
     unreadableFolders: fields.filter(f => f[0] === 'U').map(f => tilde(f[1]!)),
     listsAt:           listed ? new Date(Number(listed) * 1000).toISOString() : null,
   }

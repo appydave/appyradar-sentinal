@@ -1,6 +1,6 @@
 /** One whole count: ask GitHub, look through the Macs, compare, join, save. */
 import { join } from 'node:path'
-import { updateGuardLists, PRIVATE_LIST } from './guard-lists.js'
+import { dropOwnerFromLists, updateGuardLists, PRIVATE_LIST } from './guard-lists.js'
 import { applyGather, day, emptyState } from './history.js'
 import { joinRepos, type Registry } from './join.js'
 import { takeLock } from './lock.js'
@@ -44,7 +44,7 @@ async function count(d: CountDeps): Promise<RepoView> {
   const state = gathered.state
   const problems = [...gathered.problems]
 
-  progress(`Looking on ${d.machines.length} Macs`)
+  progress(`Looking on ${d.machines.length} ${d.machines.length === 1 ? 'Mac' : 'Macs'}`)
   const owners = Object.keys(state.owners)
   const macs: RepoState['macs'] = {}
   const summaries: MacSummary[] = []
@@ -66,6 +66,7 @@ async function count(d: CountDeps): Promise<RepoView> {
       tookSeconds: problem ? undefined : Math.round((Date.now() - began) / 100) / 10,
       clones: mac?.scan.clones.length ?? 0,
       searched: mac?.scan.searched ?? [],
+      notSearched: mac?.scan.notSearched ?? [],
       unreadableFolders: mac?.scan.unreadableFolders ?? [],
       listsAt: mac?.scan.listsAt ?? null,
     }
@@ -108,4 +109,46 @@ async function count(d: CountDeps): Promise<RepoView> {
   writePrivateFile(statePath(d.stateDir), JSON.stringify(state))
   writePrivateFile(viewPath(d.snapshotDir), JSON.stringify(view))
   return view
+}
+
+/**
+ * Drops an organisation that is no longer listed: its rows go, with no "gone"
+ * lines. Where the guard lists are written here, its names come off them too, or
+ * the one-fifth rule could hold them for good.
+ */
+export function forgetOwner(
+  d: Pick<CountDeps, 'stateDir' | 'snapshotDir' | 'guard'>,
+  name: string,
+): { ok: boolean; busy?: boolean; message: string } {
+  const release = takeLock(lockPath(d.stateDir))
+  if (!release) return { ok: false, busy: true, message: 'A count is running. Try again shortly.' }
+  try {
+    const state = readJson<RepoState>(statePath(d.stateDir))
+    const found = Object.entries(state?.owners ?? {}).find(([l]) => l.toLowerCase() === name.toLowerCase())
+    if (!state || !found) return { ok: false, message: `No organisation called ${name} in the last count.` }
+    const [login, owner] = found
+    if (!owner.unlisted) return { ok: false, message: `${login} is not marked "no longer listed", so nothing was removed.` }
+
+    delete state.owners[login]
+    writePrivateFile(statePath(d.stateDir), JSON.stringify(state))
+    const taken = d.guard?.writing ? dropOwnerFromLists(d.guard.dir, login) : 0
+
+    const view = readJson<RepoView>(viewPath(d.snapshotDir))
+    if (view) {
+      view.owners = view.owners.filter(o => o.login !== login)
+      view.repos = view.repos.filter(r => r.owner.toLowerCase() !== login.toLowerCase())
+      view.problems = view.problems.filter(p => !p.startsWith(`${login}: `))
+      view.complete ||= view.problems.length === 0
+      writePrivateFile(viewPath(d.snapshotDir), JSON.stringify(view))
+    }
+    const n = owner.repos.length
+    return {
+      ok: true,
+      message: `Forgot ${login}: removed ${n} ${n === 1 ? 'repo' : 'repos'}` +
+        (taken ? ` and took ${taken} ${taken === 1 ? 'name' : 'names'} off the push guard's lists` : '') +
+        '. Run a count to refresh the rest.',
+    }
+  } finally {
+    release()
+  }
 }

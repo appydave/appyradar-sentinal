@@ -38,7 +38,7 @@ describe('the lists on the other Macs', () => {
         { login: 'acme-made-up', kind: 'org', repos: [repo(1, 'acme-made-up/leaky', 'public')] },
         { login: 'zeta-made-up', kind: 'org', error: 'HTTP 502' },
       ] }),
-      scan: async () => ({ clones: [], searched: [], unreadableFolders: [], listsAt: null }),
+      scan: async () => ({ clones: [], searched: [], notSearched: [], unreadableFolders: [], listsAt: null }),
       guard: { dir: local, writing: true, push: async m => { pushed.push(m.name); return pushLists(m, local) } },
     })
     expect(r.busy).toBe(false)
