@@ -1,0 +1,6 @@
+#!/usr/bin/env node
+// One command for agents: what GitHub and the Macs held at the last count.
+import { load } from './run-ts.mjs'
+
+const { main } = await load('access/cli/repos.ts')
+process.exitCode = await main(process.argv.slice(2))

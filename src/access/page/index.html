@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repos · AppyRadar</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@400;600&family=Roboto:wght@400;500;700&display=swap">
+<style>
+:root { color-scheme: light; --brown:#342d2d; --gold:#ccba9d; --yellow:#ffde59; --amber:#c8841a; --amber-ink:#885911;
+  --muted:#6d6354; --page:#faf5ec; --surface:#f0ebe4; --card:#fff; --border:#d4cdc4; --crit:#9f4841; --link:#1a5fae; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--page); color:var(--brown); font:15px/1.45 Roboto, system-ui, sans-serif; overflow-wrap:anywhere; }
+main { max-width:1200px; margin:0 auto; padding:16px; }
+h1 { margin:0; display:inline-block; background:var(--brown); border-radius:6px; padding:4px 12px 2px;
+  font:400 30px/1.1 "Bebas Neue", Oswald, sans-serif; letter-spacing:.04em; }
+h1 .a { color:var(--gold); } h1 .r { color:var(--yellow); }
+h2 { font:600 17px Oswald, "Roboto Condensed", sans-serif; text-transform:uppercase; letter-spacing:.03em; margin:22px 0 8px; }
+nav { display:inline-block; margin-left:16px; font:600 14px Oswald, sans-serif; text-transform:uppercase; }
+nav span { border-bottom:3px solid var(--yellow); padding-bottom:2px; }
+a { color:var(--link); }
+:focus-visible { outline:3px solid var(--amber); outline-offset:2px; }
+button { font:600 14px Oswald, sans-serif; text-transform:uppercase; background:var(--yellow); color:var(--brown);
+  border:1px solid var(--brown); border-radius:5px; padding:6px 14px; cursor:pointer; }
+button:disabled { background:var(--surface); cursor:wait; }
+.top { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; margin-top:14px; }
+.top p { margin:0; font-size:17px; font-weight:500; }
+.note { color:var(--muted); margin:4px 0; }
+.problems { margin:8px 0 0; padding:8px 12px 8px 28px; border-left:4px solid var(--crit); background:var(--card); color:var(--crit); }
+.problems:empty { display:none; }
+.card { background:var(--card); border:1px solid var(--border); border-radius:6px; }
+.loud { border:3px solid var(--crit); border-radius:6px; background:var(--card); padding:10px 14px; font-size:17px; }
+.loud strong { font:600 18px Oswald, sans-serif; text-transform:uppercase; color:var(--crit); }
+ul { margin:6px 0; padding-left:20px; }
+details > summary { cursor:pointer; padding:9px 12px; }
+details > summary b { font-weight:700; }
+.looks details { margin-bottom:8px; } .looks ul { padding-bottom:8px; }
+.controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:8px 0; }
+input[type=search] { font:inherit; padding:7px 10px; border:1px solid var(--border); border-radius:5px; flex:1 1 220px; min-width:0; background:var(--card); }
+.chip { display:inline-flex; gap:6px; align-items:center; background:var(--card); border:1px solid var(--border); border-radius:16px; padding:4px 11px; cursor:pointer; }
+.chip.on { border-color:var(--brown); background:var(--surface); font-weight:700; }
+.group { margin-bottom:6px; }
+.group > summary { display:flex; flex-wrap:wrap; gap:2px 18px; align-items:baseline; }
+.group > summary b { flex:1 1 220px; }
+.group > summary span { color:var(--muted); }
+.row { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr) minmax(0,1fr); gap:4px 14px; padding:8px 12px; border-top:1px solid var(--border); }
+.tag { display:inline-block; border:1px solid var(--border); border-radius:4px; padding:0 6px; margin:0 0 0 6px; font-size:12px; color:var(--muted); }
+.tag.public { background:var(--brown); border-color:var(--brown); color:#fff; font-weight:700; letter-spacing:.06em; }
+.tag.internal { border-color:var(--brown); color:var(--brown); font-weight:700; }
+.work { color:var(--amber-ink); font-weight:700; }
+.bad { color:var(--crit); font-weight:700; }
+.meta { color:var(--muted); font-size:13px; }
+footer { margin-top:28px; border-top:1px solid var(--border); padding-top:8px; }
+@media (max-width:720px) { main { padding:10px; } .row { grid-template-columns:minmax(0,1fr); } }
+</style>
+<script src="/page.js" defer></script>
+</head>
+<body>
+<main>
+  <header><h1><span class="a">Appy</span><span class="r">Radar</span></h1><nav aria-label="Views"><span aria-current="page">Repos</span></nav></header>
+  <div class="top"><p id="headline">Reading the last count…</p><button id="again" type="button">Count again</button></div>
+  <p class="note" id="progress" role="status" aria-live="polite"></p>
+  <ul class="problems" id="problems"></ul>
+
+  <h2>Became public since last time</h2>
+  <div id="public"></div>
+
+  <h2>Needs a look</h2>
+  <div class="looks" id="looks"></div>
+
+  <h2>Organisations</h2>
+  <div class="controls">
+    <input type="search" id="search" placeholder="Search repos, folders, apps ( / )" aria-label="Search repos, folders, apps. Press / to jump here">
+    <span id="filters" class="controls" role="group" aria-label="Filters"></span>
+  </div>
+  <p class="note" id="matches" role="status"></p>
+  <div id="groups"></div>
+
+  <div id="shared"></div>
+  <footer id="foot"></footer>
+</main>
+</body>
+</html>

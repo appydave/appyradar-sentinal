@@ -8,6 +8,8 @@
  *   - sentinel.emit()     → emits each snapshot as a Signal on the bus
  *   - atomicWrite         → writes fleet snapshot file crash-safely
  *
+ * The repositories view (collect/repos/) is counted from here every 12 hours.
+ *
  * Command signals (written by access/command/fleet.ts, read here):
  *   state/paused.json    → machines to skip this tick
  *   state/trigger.json   → request immediate collection (deleted after reading)
@@ -26,6 +28,7 @@ import {
   DEFAULT_DRIFT_INTERVAL_HOURS,
 } from './collect/drift-schedule.js'
 import { readPausedMachines } from './access/command/fleet.js'
+import { countIfDue } from './collect/repos/live.js'
 import type { AppEntry, FleetSnapshot } from './types.js'
 import { CONFIG_PATH, SNAPSHOT_DIR, SNAPSHOT_LATEST, STATE_DIR } from './constants.js'
 
@@ -199,11 +202,17 @@ sentinel.lifecycle.onStart(async () => {
     )
   }
 
+  // The repo count throttles itself (12h) and runs beside the fleet cycle.
+  const countRepos = () =>
+    countIfDue(msg => sentinel.logger.debug(msg)).catch(err => sentinel.logger.error(err, 'repo count failed'))
+
   // First run immediately, then on interval.
+  void countRepos()
   await runCollection()
 
   const intervalMs = cfg.collectIntervalMinutes * 60 * 1_000
   setInterval(() => {
+    void countRepos()
     // Consume trigger file if present — lets a command request a specific machine or full cycle.
     const trigger = consumeTrigger()
     const forceMachine = trigger?.machine ?? undefined

@@ -1,8 +1,9 @@
 # appyradar-sentinal — Claude Instructions
 
 This is an **AppySentinel** project. AppySentinel builds headless, always-on local
-data coordinators ("Sentinels"). No UI. No dashboard. Visualisation is a separate app
-that consumes this Sentinel through its expose surfaces.
+data coordinators ("Sentinels"). No dashboard: visualisation is a separate app that
+consumes this Sentinel through its expose surfaces. The one exception, at David's
+request: AppyRadar has one page of its own, the repositories view (`src/access/page/`).
 
 ---
 

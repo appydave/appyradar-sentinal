@@ -1,0 +1,6 @@
+#!/usr/bin/env node
+// The AppyRadar page, on 127.0.0.1 only.
+import { load } from './run-ts.mjs'
+
+const { startPage } = await load('access/page/start.ts')
+startPage()

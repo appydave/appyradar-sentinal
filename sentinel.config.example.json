@@ -5,5 +5,10 @@
   ],
   "appsJsonPath": "/Users/yourname/.config/appydave/apps.json",
   "collectIntervalMinutes": 10,
-  "skipGit": true
+  "skipGit": true,
+  "repoMachines": [
+    { "name": "my-macbook", "host": "my-macbook-hostname" }
+  ],
+  "repoPagePort": 7260,
+  "repoGuardLists": false
 }

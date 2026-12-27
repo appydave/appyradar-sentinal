@@ -5,3 +5,4 @@ sentinel.config.json
 snapshots/
 state/
 *.tmp
+logs/

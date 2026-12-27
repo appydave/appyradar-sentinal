@@ -8,6 +8,8 @@
     "dev": "bun --watch src/main.ts",
     "start": "bun src/main.ts",
     "test": "vitest run",
+    "repos": "node bin/radar-repos",
+    "repos:page": "node bin/radar-repos-page",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "lint": "echo 'template lint stub' && exit 0",

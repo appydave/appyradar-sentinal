@@ -71,11 +71,35 @@ State lives in `state/drift-runs.json` as **timestamps, not a cycle counter** â€
 does not reset the clock and cause every machine to run at once.
 
 
+## Repositories view
+
+GitHub organisations and repos, joined to the clones on your own Macs.
+
+```bash
+bin/radar-repos --count    # count now
+bin/radar-repos            # short answer from the last count (--json, --public, --org <name>, --changes)
+bin/radar-repos-page       # the page on http://127.0.0.1:7260
+```
+
+Runs under Node 24. Uses no Bun-only calls, but has not been tried under Bun. Needs `gh` logged in. GitHub is only ever read; so are the Macs
+(no fetch, every git transport blocked).
+
+**Scope:** `repoMachines` in `sentinel.config.json` lists the Macs to search, and is empty by
+default. Put **only your own machines** there. It is separate from `machines`, so the other
+people's Macs that the fleet collector reaches are never searched for repositories.
+
+**Push-guard lists:** `repoGuardLists` (default `false`) lets a count write `private-repos.txt`
+and `public-repos.txt` in `repoGuardDir` and copy them to the other `repoMachines`. A full
+replacement needs a complete count; a repo GitHub calls public comes off the private list in
+every run. Turn it on for one machine only.
+
+Real names live only in `snapshots/` and `state/` (ignored by git, mode 0600).
+
 ## Run (dev)
 
 ```bash
 bun src/main.ts       # live collection loop â€” Ctrl-C to stop
-bun run test          # 102 tests
+bun run test          # tests
 bun run typecheck     # TypeScript check
 ```
 
